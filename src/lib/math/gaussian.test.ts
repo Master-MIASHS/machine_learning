@@ -6,7 +6,8 @@ import {
 	gaussianSamples,
 	gaussianEntropy,
 	gaussianProduct,
-	gaussianQuantile
+	gaussianQuantile,
+	gaussianCDF
 } from '../math/gaussian.js';
 
 describe('gaussianPDF', () => {
@@ -188,5 +189,42 @@ describe('gaussianQuantile (Acklam inverse CDF)', () => {
 		expect(() => gaussianQuantile(1)).toThrow();
 		expect(() => gaussianQuantile(-0.2)).toThrow();
 		expect(() => gaussianQuantile(1.3)).toThrow();
+	});
+});
+
+describe('gaussianCDF (standard normal Φ)', () => {
+	it('matches known closed-form values', () => {
+		expect(gaussianCDF(0)).toBeCloseTo(0.5, 7);
+		// Φ(1.959964) = 0.975, Φ(1) = 0.8413447460685429
+		expect(gaussianCDF(1.959963984540054)).toBeCloseTo(0.975, 6);
+		expect(gaussianCDF(1)).toBeCloseTo(0.8413447460685429, 6);
+		expect(gaussianCDF(-1)).toBeCloseTo(0.15865525393145707, 6);
+	});
+
+	it('is symmetric: Φ(−x) = 1 − Φ(x)', () => {
+		for (const x of [0.1, 0.7, 1.5, 2.3, 4]) {
+			expect(gaussianCDF(-x) + gaussianCDF(x)).toBeCloseTo(1, 7);
+		}
+	});
+
+	it('is non-decreasing and has the right limits', () => {
+		let prev = 0;
+		for (let x = -8; x <= 8; x += 0.05) {
+			const v = gaussianCDF(x);
+			expect(v).toBeGreaterThanOrEqual(prev - 1e-12);
+			prev = v;
+		}
+		expect(gaussianCDF(-Infinity)).toBe(0);
+		expect(gaussianCDF(Infinity)).toBe(1);
+	});
+
+	it('round-trips with gaussianQuantile', () => {
+		for (const p of [0.001, 0.025, 0.1, 0.5, 0.8, 0.975, 0.999]) {
+			expect(gaussianCDF(gaussianQuantile(p))).toBeCloseTo(p, 6);
+		}
+	});
+
+	it('throws on NaN', () => {
+		expect(() => gaussianCDF(Number.NaN)).toThrow();
 	});
 });

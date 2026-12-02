@@ -45,6 +45,12 @@
 			color: 'epistemic'
 		},
 		{
+			id: 'qualite-modele',
+			label: 'Validité garantie, largeur dictée par le modèle',
+			description: 'Un mauvais modèle reste couvert, mais coûte en largeur',
+			color: 'surprise'
+		},
+		{
 			id: 'regime-oracle',
 			label: 'Le régime oracle : régions de densité maximale',
 			description: "L'optimalité théorique",
@@ -98,6 +104,10 @@
 	const F_SIGMA = String.raw`\sigma(x)`;
 	const F_EPSILON = String.raw`\varepsilon > 0`;
 
+	// ─── Model quality vs. interval width ──────────────
+	const F_RESIDUAL_DECOMP = String.raw`Y - \hat{f}(X) = \underbrace{\big(f(X) - \hat{f}(X)\big)}_{\text{erreur du modèle}} + \underbrace{\varepsilon}_{\text{bruit}}`;
+	const F_REG_MODEL = String.raw`Y = f(X) + \varepsilon`;
+
 	// ─── New: oracle / density-level-set formalism ─────
 	const F_DENSITY = String.raw`f_{Y \mid X}(y \mid x)`;
 	const F_ORACLE_HDR = String.raw`\mathcal{C}^*(x) = \{\, y \;:\; f_{Y \mid X}(y \mid x) \geq t(x) \,\}`;
@@ -112,7 +122,9 @@
 </script>
 
 <svelte:head>
-	<title>{meta?.title ?? 'Intervalles de prédiction'} — Fondations de l'Apprentissage Statistique</title>
+	<title
+		>{meta?.title ?? 'Intervalles de prédiction'} — Fondations de l'Apprentissage Statistique</title
+	>
 </svelte:head>
 
 <PageTemplate
@@ -192,7 +204,9 @@
 		title="Visualisation des intervalles"
 		onInteract={tracker.trackInteraction}
 	>
-		<DeferredDemo load={() => import('$lib/components/demos/PredictionIntervalVisualizer.svelte')} />
+		<DeferredDemo
+			load={() => import('$lib/components/demos/PredictionIntervalVisualizer.svelte')}
+		/>
 	</InteractiveSection>
 
 	<!-- ═══════════ Implémentation des intervalles constants ═══════════ -->
@@ -230,6 +244,61 @@
 			d'intervalle est identique pour tous les points — d'où le nom « largeur constante ».
 		</p>
 	</TheorySection>
+
+	<!-- ═══════════ Qualité du modèle et largeur ═══════════ -->
+	<!-- Source: course_sources/typst/set_valued.typ — Théorème 6.1, « Avantages »
+	     (model-agnostic, robuste à un modèle mal spécifié) et « Limitations »
+	     (taille d'ensemble si le modèle est peu performant ; efficacité marginale). -->
+	<TheorySection>
+		<h2 id="qualite-modele">Validité garantie, largeur dictée par le modèle</h2>
+
+		<p>
+			Un point mérite d'être martelé : la garantie de couverture
+			<KatexInline formula={F_COVERAGE} /> <strong>ne dépend pas de la qualité</strong> de
+			<KatexInline formula={F_HAT_F} />. Le Théorème 6.1 (Partie VI, leçon 2) ne repose que sur une
+			chose : une fois <KatexInline formula={F_HAT_F} /> entraîné puis
+			<em>figé</em>, les scores <KatexInline formula={F_SCORE_CONSTANT} /> des points de calibration et
+			celui du nouveau point sont échangeables. Que <KatexInline formula={F_HAT_F} /> soit excellent,
+			biaisé, mal spécifié ou même absurde, cet argument reste intact — la méthode est
+			<strong>agnostique au modèle</strong>.
+		</p>
+
+		<p>
+			Ce que le modèle contrôle, c'est la <strong>loi des résidus</strong>, donc le quantile
+			<KatexInline formula="q" />, donc la largeur. Dans un modèle de régression
+			<KatexInline formula={F_REG_MODEL} />, le résidu se décompose en
+		</p>
+
+		<KatexBlock formula={F_RESIDUAL_DECOMP} />
+
+		<p>
+			Le bruit <KatexInline formula={String.raw`\varepsilon`} /> est irréductible : il fixe un plancher
+			de largeur, atteint par l'intervalle oracle de la section suivante. Toute erreur du modèle — un
+			biais trop fort qui aplatit la courbe en droite, une sinusoïde au mauvais déphasage — vient s'ajouter
+			au bruit, gonfle les résidus de calibration, et l'intervalle s'élargit d'autant. Un mauvais modèle
+			n'est donc jamais « dangereux » pour la couverture : il est
+			<strong>coûteux en largeur</strong>, et la conformalisation rend ce coût visible.
+		</p>
+
+		<Callout type="warning" title="Valide en moyenne, pas en chaque point">
+			La couverture garantie est <em>marginale</em> : elle porte sur la moyenne en
+			<KatexInline formula="X" />. Avec des intervalles de largeur constante et un modèle mal
+			ajusté, l'intervalle peut sur-couvrir largement dans certaines régions et manquer presque
+			entièrement la vraie valeur dans d'autres — en moyenne, le compte est bon. Améliorer le modèle
+			réduit la largeur <em>et</em> rapproche la couverture locale de
+			<KatexInline formula="1-\alpha" />. C'est le même message que l'encadré « Validité contre
+			efficacité » de la Partie VI, leçon 2, transposé à la régression.
+		</Callout>
+	</TheorySection>
+
+	<!-- ═══════════ Démo 3.2 — Qualité du modèle et largeur ═══════════ -->
+	<InteractiveSection
+		number="3.2"
+		title="Mauvais modèle, intervalle large"
+		onInteract={tracker.trackInteraction}
+	>
+		<DeferredDemo load={() => import('$lib/components/demos/ConformalModelQualityDemo.svelte')} />
+	</InteractiveSection>
 
 	<!-- ═══════════ Le régime oracle : régions de densité maximale ═══════════ -->
 	<TheorySection>
@@ -336,9 +405,9 @@
 		</Callout>
 	</TheorySection>
 
-	<!-- ═══════════ Démo 3.2 — Comparaison constant vs adaptatif ═══════════ -->
+	<!-- ═══════════ Démo 3.3 — Comparaison constant vs adaptatif ═══════════ -->
 	<InteractiveSection
-		number="3.2"
+		number="3.3"
 		title="Comparaison constant vs adaptatif"
 		onInteract={tracker.trackInteraction}
 	>
@@ -384,9 +453,9 @@
 		</p>
 	</TheorySection>
 
-	<!-- ═══════════ Démo 3.3 — Bootstrap ═══════════ -->
+	<!-- ═══════════ Démo 3.4 — Bootstrap ═══════════ -->
 	<InteractiveSection
-		number="3.3"
+		number="3.4"
 		title="Incertitude par Bootstrap"
 		onInteract={tracker.trackInteraction}
 	>
@@ -501,9 +570,9 @@
 		</Callout>
 	</TheorySection>
 
-	<!-- ═══════════ Démo 3.4 — Dashboard qualité ═══════════ -->
+	<!-- ═══════════ Démo 3.5 — Dashboard qualité ═══════════ -->
 	<InteractiveSection
-		number="3.4"
+		number="3.5"
 		title="Dashboard de qualité des intervalles"
 		onInteract={tracker.trackInteraction}
 	>
@@ -552,7 +621,7 @@
 		</p>
 
 		<InteractiveSection
-			number="3.5"
+			number="3.6"
 			title="Quiz — Intervalles de prédiction et régression conformelle"
 			onInteract={tracker.trackInteraction}
 		>

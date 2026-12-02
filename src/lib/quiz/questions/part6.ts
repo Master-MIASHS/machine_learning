@@ -220,6 +220,21 @@ export const PART6: QuizQuestion[] = [
 			"La section « Évaluation des intervalles de prédiction » définit l'efficacité conditionnelle comme la vérification que la couverture ne dépend pas excessivement des valeurs de X : c'est l'indicateur subtil qui détecte les échecs locaux que la couverture marginale — celle garantie par le théorème — ne peut pas voir."
 	},
 	{
+		id: 'p6-l3-q6',
+		tags: ['p6/l3'],
+		question:
+			'On remplace un bon régresseur par une simple droite (modèle très biaisé) puis on applique la régression conformelle à largeur constante. Que se passe-t-il ?',
+		options: [
+			'La couverture chute nettement sous 1 - alpha, car le modèle est mauvais.',
+			"La couverture marginale reste au moins 1 - alpha, mais les résidus de calibration sont plus grands : l'intervalle s'élargit.",
+			"L'intervalle garde la même largeur, seul son centre change.",
+			"La méthode n'est plus applicable car le modèle est mal spécifié."
+		],
+		answerIndex: 1,
+		explanation:
+			"La garantie ne repose que sur l'échangeabilité des scores pour un modèle figé, pas sur sa qualité. Un modèle biaisé produit des résidus |y - f(x)| plus grands, donc un quantile q plus grand et des intervalles plus larges ; la couverture marginale est préservée, même si la couverture locale peut devenir très inégale selon x (section « Validité garantie, largeur dictée par le modèle »)."
+	},
+	{
 		id: 'p6-syn-q1',
 		tags: ['p6/synthese'],
 		question: 'Quel est le prédicteur Top-K bayésien S*(x) pour un point x ?',

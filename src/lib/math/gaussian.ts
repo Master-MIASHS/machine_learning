@@ -122,13 +122,60 @@ export function gaussianQuantile(p: number): number {
 	if (!(p > 0 && p < 1)) throw new Error(`gaussianQuantile: p must be in (0, 1) (got ${p})`);
 	if (p < AQ_P_LOW) {
 		const q = Math.sqrt(-2 * Math.log(p));
-		return ((((((AQ_C1 * q + AQ_C2) * q + AQ_C3) * q + AQ_C4) * q + AQ_C5) * q + AQ_C6) / ((((AQ_D1 * q + AQ_D2) * q + AQ_D3) * q + AQ_D4) * q + 1));
+		return (
+			(((((AQ_C1 * q + AQ_C2) * q + AQ_C3) * q + AQ_C4) * q + AQ_C5) * q + AQ_C6) /
+			((((AQ_D1 * q + AQ_D2) * q + AQ_D3) * q + AQ_D4) * q + 1)
+		);
 	}
 	if (p > AQ_P_HIGH) {
 		const q = Math.sqrt(-2 * Math.log(1 - p));
-		return -(((((AQ_C1 * q + AQ_C2) * q + AQ_C3) * q + AQ_C4) * q + AQ_C5) * q + AQ_C6) / ((((AQ_D1 * q + AQ_D2) * q + AQ_D3) * q + AQ_D4) * q + 1);
+		return (
+			-(((((AQ_C1 * q + AQ_C2) * q + AQ_C3) * q + AQ_C4) * q + AQ_C5) * q + AQ_C6) /
+			((((AQ_D1 * q + AQ_D2) * q + AQ_D3) * q + AQ_D4) * q + 1)
+		);
 	}
 	const q = p - 0.5,
 		r = q * q;
-	return ((((((AQ_A1 * r + AQ_A2) * r + AQ_A3) * r + AQ_A4) * r + AQ_A5) * r + AQ_A6) * q) / (((((AQ_B1 * r + AQ_B2) * r + AQ_B3) * r + AQ_B4) * r + AQ_B5) * r + 1);
+	return (
+		((((((AQ_A1 * r + AQ_A2) * r + AQ_A3) * r + AQ_A4) * r + AQ_A5) * r + AQ_A6) * q) /
+		(((((AQ_B1 * r + AQ_B2) * r + AQ_B3) * r + AQ_B4) * r + AQ_B5) * r + 1)
+	);
+}
+
+/**
+ * Standard normal cumulative distribution function Φ(x) = P(Z ≤ x), Z ~ N(0, 1).
+ * Computed as ½·erfc(−x/√2) with the Chebyshev-fitted erfc of Numerical
+ * Recipes (« erfcc », fractional error < 1.2·10⁻⁷ everywhere).
+ * Inverse of gaussianQuantile up to that precision.
+ * Used for the exact conditional coverage of a conformal interval under
+ * Gaussian noise (conformal-model-quality.ts).
+ */
+export function gaussianCDF(x: number): number {
+	if (Number.isNaN(x)) throw new Error('gaussianCDF: x must be a number (got NaN)');
+	if (x === Infinity) return 1;
+	if (x === -Infinity) return 0;
+	const u = -x / Math.SQRT2;
+	const z = Math.abs(u);
+	const t = 1 / (1 + 0.5 * z);
+	const tail =
+		t *
+		Math.exp(
+			-z * z -
+				1.26551223 +
+				t *
+					(1.00002368 +
+						t *
+							(0.37409196 +
+								t *
+									(0.09678418 +
+										t *
+											(-0.18628806 +
+												t *
+													(0.27886807 +
+														t *
+															(-1.13520398 +
+																t * (1.48851587 + t * (-0.82215223 + t * 0.17087277))))))))
+		);
+	const erfc = u >= 0 ? tail : 2 - tail;
+	return 0.5 * erfc;
 }
